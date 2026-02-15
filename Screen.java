@@ -14,6 +14,7 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.awt.Font;
 
 import javax.swing.JPanel;
 
@@ -26,6 +27,7 @@ public class Screen extends JPanel implements KeyListener, MouseListener, MouseM
 	static ArrayList<Cube> Cubes = new ArrayList<Cube>();
 	static ArrayList<Prism> Prisms = new ArrayList<Prism>();
 	static ArrayList<Pyramid> Pyramids = new ArrayList<Pyramid>();
+	static ArrayList<FloatingText> FloatingTexts = new ArrayList<>();
 
 	// The polygon that the mouse is currently over
 	static PolygonObject PolygonOver = null;
@@ -79,6 +81,10 @@ public class Screen extends JPanel implements KeyListener, MouseListener, MouseM
 		Prisms.add(new Prism(18, -5, 2, 2, 2, 2, Color.green));
 		Prisms.add(new Prism(22, -5, 2, 2, 2, 2, Color.green));
 		Pyramids.add(new Pyramid(20, -5, 4, 2, 2, 2, Color.blue));
+
+		// Floating text
+		FloatingTexts.add(new FloatingText(10, 0, 0, "Cubo Rojo", Color.BLACK));
+		FloatingTexts.add(new FloatingText(20, 0, 0, "Pirámide", Color.BLUE));
 	}
 
 	public void paintComponent(Graphics g) {
@@ -86,7 +92,7 @@ public class Screen extends JPanel implements KeyListener, MouseListener, MouseM
 		g.setColor(new Color(140, 180, 180));
 		g.fillRect(0, 0, (int) DDDTutorial.ScreenSize.getWidth(), (int) DDDTutorial.ScreenSize.getHeight());
 
-		CameraMovement();
+		CameraMovementWalk();
 
 		// Calculated all that is general for this camera position
 		Calculator.SetPrederterminedInfo();
@@ -119,6 +125,8 @@ public class Screen extends JPanel implements KeyListener, MouseListener, MouseM
 
 		// draw the cross in the center of the screen
 		drawMouseAim(g);
+
+		drawFloatingTexts(g);
 
 		// FPS display
 		g.drawString("FPS: " + (int) drawFPS + " (Benchmark)", 40, 40);
@@ -360,4 +368,89 @@ public class Screen extends JPanel implements KeyListener, MouseListener, MouseM
 				zoom -= 25 * arg0.getUnitsToScroll();
 		}
 	}
+
+	void drawFloatingTexts(Graphics g) {
+		// Cambiar tamaño de la fuente (se aplica a todos los textos dibujados aquí)
+		g.setFont(new Font("Arial", Font.BOLD, 24)); // 🔥 aumenta el tamaño aquí
+
+		for (FloatingText ft : FloatingTexts) {
+			// 1) proyectar el punto 3D a coordenadas de dibujo
+			double[] p = Calculator.CalculatePositionP(
+					ViewFrom, ViewTo,
+					ft.x, ft.y, ft.z);
+
+			// 2) aplicar zoom
+			p[0] *= zoom;
+			p[1] *= zoom;
+
+			// 3) convertir a coordenadas de pantalla (igual que tus polígonos)
+			int sx = (int) (p[0]
+					+ DDDTutorial.ScreenSize.getWidth() / 2
+					- Calculator.CalcFocusPos[0]);
+			int sy = (int) (p[1]
+					+ DDDTutorial.ScreenSize.getHeight() / 2
+					- Calculator.CalcFocusPos[1]);
+
+			// Opcional: puedes hacer clipping básico si quieres evitar dibujar fuera
+			// if (sx < 0 || sx > DDDTutorial.ScreenSize.getWidth()) continue;
+			// if (sy < 0 || sy > DDDTutorial.ScreenSize.getHeight()) continue;
+
+			// 4) dibujar un pequeño fondo para que se lea bien
+			String text = ft.text;
+			int padding = 3;
+			int w = g.getFontMetrics().stringWidth(text);
+			int h = g.getFontMetrics().getHeight();
+
+			g.setColor(new Color(0, 0, 0, 120)); // fondo semitransparente
+			g.fillRect(sx - padding, sy - h + padding, w + padding * 2, h + padding);
+
+			// 5) dibujar el texto
+			g.setColor(ft.color);
+			g.drawString(text, sx, sy);
+		}
+	}
+
+	void CameraMovementWalk() {
+		Vector ViewVector = new Vector(ViewTo[0] - ViewFrom[0],
+				ViewTo[1] - ViewFrom[1],
+				ViewTo[2] - ViewFrom[2]);
+
+		double xMove = 0, yMove = 0, zMove = 0;
+		Vector VerticalVector = new Vector(0, 0, 1);
+		Vector SideViewVector = ViewVector.CrossProduct(VerticalVector);
+
+		if (Keys[0]) { // W - hacia delante
+			xMove += ViewVector.x;
+			yMove += ViewVector.y;
+			// zMove += ViewVector.z; // YA NO queremos esto
+		}
+
+		if (Keys[2]) { // S - hacia atrás
+			xMove -= ViewVector.x;
+			yMove -= ViewVector.y;
+			// zMove -= ViewVector.z; // YA NO
+		}
+
+		if (Keys[1]) { // A - izquierda
+			xMove += SideViewVector.x;
+			yMove += SideViewVector.y;
+			// zMove += SideViewVector.z; // YA NO
+		}
+
+		if (Keys[3]) { // D - derecha
+			xMove -= SideViewVector.x;
+			yMove -= SideViewVector.y;
+			// zMove -= SideViewVector.z; // YA NO
+		}
+
+		Vector MoveVector = new Vector(xMove, yMove, zMove);
+
+		// 🔴 CLAVE: no modificamos la altura (Z) al mover
+		double newX = ViewFrom[0] + MoveVector.x * MovementSpeed;
+		double newY = ViewFrom[1] + MoveVector.y * MovementSpeed;
+		double newZ = ViewFrom[2]; // altura constante
+
+		MoveTo(newX, newY, newZ);
+	}
+
 }

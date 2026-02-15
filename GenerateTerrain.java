@@ -10,7 +10,43 @@ public class GenerateTerrain {
 	static Color G = new Color(155, 155, 155);
 	// static Color G = new Color(120, 100, 80);
 
+	private void makePlaneTerrain() {
+		double z = 0.0; // altura constante del plano
+
+		for (int y = 0; y < mapSize; y++) {
+			for (int x = 0; x < mapSize; x++) {
+
+				double x0 = Size * x;
+				double x1 = Size * (x + 1);
+				double y0 = Size * y;
+				double y1 = Size * (y + 1);
+
+				// Primer triángulo del quad
+				Screen.DPolygons.add(
+						new DPolygon(
+								new double[] { x0, x0, x1 }, // X
+								new double[] { y0, y1, y1 }, // Y
+								new double[] { z, z, z }, // Z (plano)
+								G,
+								false));
+
+				// Segundo triángulo del quad
+				Screen.DPolygons.add(
+						new DPolygon(
+								new double[] { x0, x1, x1 }, // X
+								new double[] { y0, y1, y0 }, // Y
+								new double[] { z, z, z }, // Z (plano)
+								G,
+								false));
+			}
+		}
+	}
+
 	public GenerateTerrain() {
+		makePlaneTerrain();
+	}
+
+	public void makeRandomTerrain() {
 		r = new Random();
 		double[] values1 = new double[mapSize];
 		double[] values2 = new double[values1.length];
